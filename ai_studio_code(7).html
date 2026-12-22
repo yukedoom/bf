@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Brainfuck</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --focus-ring: rgba(37, 99, 235, 0.2);
+      --error: #dc2626;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #09090b;
+        --surface: #18181b;
+        --surface-alt: #27272a;
+        --text: #f4f4f5;
+        --text-muted: #a1a1aa;
+        --border: #27272a;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.15);
+        --focus-ring: rgba(59, 130, 246, 0.3);
+        --error: #f87171;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      background-color: var(--bg);
+      min-height: 100%;
+    }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px 20px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .header {
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 0 0 14px 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 140px;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 9px 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .output-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      min-height: 72px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .output-box:empty::before {
+      content: "出力なし";
+      color: var(--text-muted);
+      opacity: 0.6;
+    }
+
+    .output-box.is-error {
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    .status {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      margin-top: 6px;
+      min-height: 1.2em;
+    }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+      gap: 6px;
+    }
+
+    .cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 4px;
+      text-align: center;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+    }
+
+    .cell.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .cell-idx {
+      display: block;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .ascii-panel {
+      padding: 20px;
+    }
+
+    .ascii-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .ascii-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ascii-dec {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+
+    .ascii-char {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .ascii-char.special {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<main class="layout">
+  <section class="panel">
+    <div class="header">
+      <h1>Brainfuck</h1>
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="code">コード</label>
+      </div>
+      <textarea id="code" spellcheck="false" placeholder="ここにコードを入力"></textarea>
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label for="input">標準入力</label>
+      </div>
+      <input type="text" id="input" spellcheck="false" placeholder="入力文字列">
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" id="run-btn">実行</button>
+      <button type="button" class="btn-ghost" id="clear-btn">クリア</button>
+    </div>
+
+    <div class="field">
+      <div class="label-row">
+        <label>出力</label>
+      </div>
+      <div id="output" class="output-box"></div>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div class="field" style="margin-bottom: 0;">
+      <div class="label-row">
+        <label>メモリ</label>
+        <span class="hint">0〜255 (8-bit)</span>
+      </div>
+      <div id="memory" class="memory-grid"></div>
+    </div>
+  </section>
+
+  <aside class="panel ascii-panel">
+    <h2>ASCII テーブル</h2>
+    <div id="ascii-grid" class="ascii-grid"></div>
+  </aside>
+</main>
+
+<script>
+  const MEMORY_SIZE = 30000;
+  const MAX_STEPS = 1000000;
+
+  const codeEl = document.getElementById('code');
+  const inputEl = document.getElementById('input');
+  const outputEl = document.getElementById('output');
+  const statusEl = document.getElementById('status');
+  const memoryEl = document.getElementById('memory');
+
+  function runBrainfuck() {
+    const code = codeEl.value;
+    const inputText = inputEl.value;
+
+    outputEl.classList.remove('is-error');
+    outputEl.textContent = '';
+    statusEl.textContent = '';
+
+    try {
+      const jumpMap = {};
+      const stack = [];
+      for (let i = 0; i < code.length; i++) {
+        if (code[i] === '[') {
+          stack.push(i);
+        } else if (code[i] === ']') {
+          if (stack.length === 0) {
+            throw new Error(`構文エラー: 余分な ']' があります (位置: ${i + 1})`);
+          }
+          const start = stack.pop();
+          jumpMap[start] = i;
+          jumpMap[i] = start;
+        }
+      }
+      if (stack.length > 0) {
+        throw new Error(`構文エラー: 閉じられていない '[' があります (位置: ${stack.pop() + 1})`);
+      }
+
+      const memory = new Uint8Array(MEMORY_SIZE);
+      const inputBytes = new TextEncoder().encode(inputText);
+      const outputBytes = [];
+
+      let ptr = 0;
+      let pc = 0;
+      let inputIdx = 0;
+      let steps = 0;
+      let maxPtrUsed = 0;
+
+      const startTime = performance.now();
+
+      while (pc < code.length) {
+        const cmd = code[pc];
+
+        if ('><+-.,[]'.includes(cmd)) {
+          steps++;
+          if (steps > MAX_STEPS) {
+            throw new Error(`実行中断: ステップ数が上限 (${MAX_STEPS.toLocaleString()}) を超えました`);
+          }
+        }
+
+        switch (cmd) {
+          case '>':
+            ptr++;
+            if (ptr >= MEMORY_SIZE) throw new Error('実行時エラー: メモリ上限を超えました');
+            if (ptr > maxPtrUsed) maxPtrUsed = ptr;
+            break;
+          case '<':
+            ptr--;
+            if (ptr < 0) throw new Error('実行時エラー: ポインタが 0 未満になりました');
+            break;
+          case '+':
+            memory[ptr]++;
+            break;
+          case '-':
+            memory[ptr]--;
+            break;
+          case '.':
+            outputBytes.push(memory[ptr]);
+            break;
+          case ',':
+            memory[ptr] = inputIdx < inputBytes.length ? inputBytes[inputIdx++] : 0;
+            break;
+          case '[':
+            if (memory[ptr] === 0) pc = jumpMap[pc];
+            break;
+          case ']':
+            if (memory[ptr] !== 0) pc = jumpMap[pc];
+            break;
+        }
+        pc++;
+      }
+
+      const elapsed = (performance.now() - startTime).toFixed(2);
+      outputEl.textContent = new TextDecoder().decode(new Uint8Array(outputBytes));
+      statusEl.textContent = `${steps.toLocaleString()} steps · ${elapsed} ms`;
+      renderMemory(memory, ptr, maxPtrUsed);
+
+    } catch (err) {
+      outputEl.classList.add('is-error');
+      outputEl.textContent = err.message;
+    }
+  }
+
+  function renderMemory(memory, currentPtr, maxPtrUsed) {
+    memoryEl.innerHTML = '';
+    const displayLimit = Math.min(Math.max(15, maxPtrUsed) + 1, 64);
+
+    for (let i = 0; i < displayLimit; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (i === currentPtr ? ' active' : '');
+
+      const idxSpan = document.createElement('span');
+      idxSpan.className = 'cell-idx';
+      idxSpan.textContent = i;
+
+      const valNode = document.createTextNode(memory[i]);
+      cell.appendChild(idxSpan);
+      cell.appendChild(valNode);
+      memoryEl.appendChild(cell);
+    }
+  }
+
+  function renderAsciiTable() {
+    const grid = document.getElementById('ascii-grid');
+    const specials = { 0: 'NUL', 9: 'TAB', 10: 'LF', 13: 'CR', 32: 'SPC' };
+    const codes = [0, 9, 10, 13];
+    for (let i = 32; i <= 126; i++) codes.push(i);
+
+    codes.forEach(code => {
+      const item = document.createElement('div');
+      item.className = 'ascii-item';
+      item.title = `Dec: ${code} / Hex: 0x${code.toString(16).toUpperCase().padStart(2, '0')}`;
+
+      const dec = document.createElement('span');
+      dec.className = 'ascii-dec';
+      dec.textContent = code;
+
+      const ch = document.createElement('span');
+      if (specials[code]) {
+        ch.className = 'ascii-char special';
+        ch.textContent = specials[code];
+      } else {
+        ch.className = 'ascii-char';
+        ch.textContent = String.fromCharCode(code);
+      }
+
+      item.appendChild(dec);
+      item.appendChild(ch);
+      grid.appendChild(item);
+    });
+  }
+
+  function clearAll() {
+    codeEl.value = '';
+    inputEl.value = '';
+    outputEl.classList.remove('is-error');
+    outputEl.textContent = '';
+    statusEl.textContent = '';
+    renderMemory(new Uint8Array(16), 0, 15);
+  }
+
+  document.getElementById('run-btn').addEventListener('click', runBrainfuck);
+  document.getElementById('clear-btn').addEventListener('click', clearAll);
+
+  [codeEl, inputEl].forEach(el => {
+    el.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runBrainfuck();
+      }
+    });
+  });
+
+  renderMemory(new Uint8Array(16), 0, 15);
+  renderAsciiTable();
+</script>
+
+</body>
+</html>
